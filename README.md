@@ -1,41 +1,41 @@
 # Forex Tracker
 
-A simple Python script to fetch the latest FX rates from the Forex Rates API.
+Forex rate polling project with a Postgres-backed persistence layer powered by SQLAlchemy and Alembic.
 
-## Installation
+## Setup
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/psmi/fx-tracker.git
-   ```
-2. Navigate to the project directory:
-   ```bash
-   cd fx-tracker
-   ```
-3. Create a virtual environment:
-   ```bash
-   python -m venv .venv
-   ```
-4. Activate the virtual environment:
-   ```bash
-   source .venv/bin/activate
-   ```
-5. Install the dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-6. Run the script:
-   ```bash
-   python main.py
-   ```
+1. Install dependencies:
 
-## Usage
+```bash
+uv sync
+```
 
-To use the script, you need to set the `FX_API_KEY` environment variable to your Forex Rates API key. You can do this by creating a `.env` file in the project directory and adding the following line:
-https://forexrateapi.com
+2. Create a local `.env` file from `.env.example` and set:
 
 ```bash
 FX_API_KEY=your_api_key_here
+DATABASE_URL=postgresql://user:password@host:5432/database_name?sslmode=require
 ```
 
-Replace `your_api_key_here` with your actual API key.
+`DATABASE_URL` is standard Postgres and is not tied to Neon, so the same setup works with any Postgres provider.
+
+## Database
+
+Apply migrations:
+
+```bash
+uv run alembic upgrade head
+```
+
+Create a new migration after model changes:
+
+```bash
+uv run alembic revision --autogenerate -m "describe change"
+```
+
+## Schema
+
+- `fx_polls` stores each polling event
+- `fx_rates` stores the quotes returned for a poll
+
+This keeps the polling history normalized and ready for future ingestion logic.
