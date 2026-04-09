@@ -12,6 +12,7 @@ def get_engine() -> AsyncEngine:
     settings = get_settings()
     return create_async_engine(
         settings.async_database_url,
+        connect_args=settings.async_connect_args,
         pool_pre_ping=True,
         poolclass=NullPool,
     )

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from functools import lru_cache
 import os
-from urllib.parse import SplitResult, urlsplit, urlunsplit
+from urllib.parse import SplitResult, parse_qsl, urlencode, urlsplit, urlunsplit
 
 from dotenv import load_dotenv
 
@@ -14,6 +14,8 @@ _SUPPORTED_POSTGRES_SCHEMES = {
     "postgresql+psycopg",
     "postgresql+psycopg2",
 }
+
+_ASYNC_URL_REMOVED_QUERY_PARAMS = {"channel_binding", "sslmode"}
 
 def _normalize_database_url(database_url: str) -> str:
     normalized = database_url.strip()
@@ -45,6 +47,18 @@ def _replace_scheme(database_url: str, scheme: str) -> str:
     return urlunsplit(rewritten)
 
 
+def _get_query_params(database_url: str) -> list[tuple[str, str]]:
+    return parse_qsl(urlsplit(database_url).query, keep_blank_values=True)
+
+
+def _without_query_params(database_url: str, excluded_keys: set[str]) -> str:
+    parsed = urlsplit(database_url)
+    filtered_query = urlencode(
+        [(key, value) for key, value in parse_qsl(parsed.query, keep_blank_values=True) if key not in excluded_keys]
+    )
+    return urlunsplit(parsed._replace(query=filtered_query))
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     database_url: str
@@ -52,7 +66,18 @@ class Settings:
 
     @property
     def async_database_url(self) -> str:
-        return _replace_scheme(self.database_url, "postgresql+asyncpg")
+        return _replace_scheme(
+            _without_query_params(self.database_url, _ASYNC_URL_REMOVED_QUERY_PARAMS),
+            "postgresql+asyncpg",
+        )
+
+    @property
+    def async_connect_args(self) -> dict[str, str]:
+        connect_args: dict[str, str] = {}
+        for key, value in _get_query_params(self.database_url):
+            if key == "sslmode":
+                connect_args["ssl"] = value
+        return connect_args
 
     @property
     def alembic_database_url(self) -> str:

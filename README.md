@@ -19,6 +19,8 @@ DATABASE_URL=postgresql://user:password@host:5432/database_name?sslmode=require
 
 `DATABASE_URL` is standard Postgres and is not tied to Neon, so the same setup works with any Postgres provider.
 
+The application uses `asyncpg` at runtime and Alembic uses a sync Postgres driver for migrations behind the same `DATABASE_URL`.
+
 ## Database
 
 Apply migrations:
