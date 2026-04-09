@@ -1,23 +1,27 @@
 import requests
+import asyncio
 from dotenv import load_dotenv
 import os
 
 load_dotenv()
 
 
-def get_fx_rates(api_key, base, currency):
+async def get_fx_rates(api_key, base, currency):
     url = f"https://api-eu.forexrateapi.com/v1/latest?api_key={api_key}&base={base}&currencies={currency}"
-
-    response = requests.get(url)
-
+    response = await asyncio.to_thread(requests.get, url)
     data = response.json()
     print(data)
 
 
-def main():
-    ACCESS_TOKEN = os.environ["FX_API_KEY"]
-    get_fx_rates(ACCESS_TOKEN, "USD", "EUR")
+async def main():
+    access_token = os.environ["FX_API_KEY"]
+    while True:
+        await asyncio.gather(
+            get_fx_rates(access_token, "USD", "EUR"),
+            get_fx_rates(access_token, "EUR", "USD"),
+        )
+        await asyncio.sleep(60)
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
